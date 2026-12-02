@@ -10,10 +10,10 @@ def hexc(c):
     c=(list(c)+[0,0,0])[:3]; return '#%02X%02X%02X'%tuple(max(0,min(255,int(round(float(v)*255)))) for v in c)
 wb=xlsxwriter.Workbook(OUT,{'strings_to_numbers':False,'strings_to_formulas':False,'strings_to_urls':False})
 fcache={}
-def F(font=None,borders=(),fill=None,align='left'):
-    key=(font,tuple(sorted(borders)),fill,align)
+def F(font=None,borders=(),fill=None,align='left',wrap=False):
+    key=(font,tuple(sorted(borders)),fill,align,wrap)
     if key not in fcache:
-        d={'font_name':'Century Gothic','valign':'bottom','align':align,'text_wrap':False,'num_format':'@'}
+        d={'font_name':'Century Gothic','valign':'top','align':align,'text_wrap':wrap,'num_format':'@'}
         if font: d['font_size']=font[0]; d['font_color']=font[1]
         for side,col in borders: d[side]=1; d[side+'_color']=col
         if fill: d['bg_color']=fill; d['pattern']=1
@@ -63,7 +63,19 @@ for pg in pages:
     ys=[TOP]
     for r in rects: ys+=[r['b'][1],r['b'][3]]
     for l in pg['lines']: ys+=[l[1],l[3]]
-    for s in segs: ys.append(s['top']+s['runs'][0][1][0])
+    def rtop(s): return s['top']-0.23*s['runs'][0][1][0]-0.75
+    # group free segments into blocks of consecutive lines
+    free=sorted([s for s in segs if s['rid']<0],key=lambda s:(s['top'],s['x0']))
+    blocks=[]
+    for s in free:
+        z=s['runs'][0][1][0]
+        hit=None
+        for b in blocks:
+            l=b[-1]
+            if abs(l['x0']-s['x0'])<1.0 and 0.5<s['top']-l['top']<1.45*z and l['al']==s['al']: hit=b
+        if hit is not None: hit.append(s)
+        else: blocks.append([s])
+    for b in blocks: ys.append(rtop(b[0]))
     ys=[y for y in ys if TOP-0.5<=y<=PAGE_BOTTOM]
     cuts=merge_close(ys,0.7); cuts[0]=TOP
     end=max([cuts[-1]]+[s['bottom'] for s in segs]+[r['b'][3] for r in rects]+[im[3] for im in pg['imgs']])+1
@@ -104,33 +116,64 @@ for pg in pages:
         if abs(y1-y0)<0.6: hedge(y0,x0,x1,hexc(sc))
         elif abs(x1-x0)<0.6: vedge(x0,y0,y1,hexc(sc))
     # place text
-    texts={}  # (r,c) -> dict(runs, align, c1)
+    texts={}
+    def fit(z,n,H):
+        if n*1.23*z+1.0<=H: return z
+        return max(5.0,int(((H-1.0)/(1.23*n))*2+1e-6)/2.0)
+    # table cells: group by rect
+    byr={}
     for s in segs:
-        r=rrow(s['top']+s['runs'][0][1][0]-0.05)
-        if s['al']=='left':
-            c=cleft(s['x0']-1.0); c1=c
+        if s['rid']>=0: byr.setdefault(s['rid'],[]).append(s)
+    for rid,ss in byr.items():
+        rx0,ry0,rx1,ry1=rects[rid]['b']
+        lines=[]
+        for s in sorted(ss,key=lambda s:(s['top'],s['x0'])):
+            if lines and abs(lines[-1][0]['top']-s['top'])<1.0: lines[-1].append(s)
+            else: lines.append([s])
+        r=rrow(ry0+0.01); r1=rrow(ry1-0.01)
+        H=cuts[r1+1]-cuts[r]
+        z=lines[0][0]['runs'][0][1][0]; f=fit(z,len(lines),H)
+        col=hexc(lines[0][0]['runs'][0][1][2]); al=lines[0][0]['al']
+        c=cidx(rx0); c1=cidx(rx1)
+        if c is None or c1 is None: c=cleft(rx0+0.5); c1=c+1
+        c1=c1-1
+        txt='\n'.join(' '.join(''.join(t for t,_ in s['runs']) for s in ln) for ln in lines)
+        if al=='left':
+            gap=lines[0][0]['x0']-B[c]
+            if gap>5: 
+                pad=' '*max(0,round((gap-2.5)/(0.277*f)))
+                txt='\n'.join(pad+x for x in txt.split('\n'))
+        texts[(r,c)]={'txt':txt,'font':(f,col),'al':al,'c1':c1,'wrap':len(lines)>1}
+        stats['segs']+=len(ss); stats[al]+=1
+    # free text blocks
+    for bl in blocks:
+        s0=bl[0]; r=rrow(rtop(s0)+0.01)
+        H=cuts[r+1]-cuts[r]
+        z=s0['runs'][0][1][0]; f=fit(z,len(bl),H)
+        al=s0['al']
+        if al=='left':
+            c=cleft(s0['x0']-1.0); c1=c
+            if len(bl)>1: c1=NC-1
         else:
-            c=cidx(s['cx'][0]); c1=cidx(s['cx'][1])
-            if c is None or c1 is None: c=cleft(s['x0']-1.0); c1=c+1
+            c=cidx(s0['cx'][0]); c1=cidx(s0['cx'][1])
+            if c is None or c1 is None: c=cleft(s0['x0']-1.0); c1=c+1
             c1=c1-1
-        avail=cuts[r+1]-cuts[r]
-        def fsz(z):
-            if 0.97*z+0.6<=avail: return z
-            return max(5.0,int(((avail-0.6)/0.97)*2)/2.0)
-        runs=[(t,(fsz(f[0]),hexc(f[2]))) for t,f in s['runs'] if t]
-        if s['al']=='left':
-            gap=s['x0']-B[c]
-            if gap>5: runs[0]=(' '*max(0,round((gap-2.5)/(0.277*runs[0][1][0])))+runs[0][0],runs[0][1])
-        key=(r,c)
-        if key in texts:
-            texts[key]['runs']+= [(' ',runs[0][1])]+runs
+        if len(bl)==1:
+            runs=[(t,(f,hexc(ff[2]))) for t,ff in s0['runs'] if t]
+            if al=='left':
+                gap=s0['x0']-B[c]
+                if gap>5: runs[0]=(' '*max(0,round((gap-2.5)/(0.277*f)))+runs[0][0],runs[0][1])
+            key=(r,c)
+            if key in texts and 'runs' in texts[key]: texts[key]['runs']+=[(' ',runs[0][1])]+runs
+            else: texts[key]={'runs':runs,'al':al,'c1':c1,'wrap':False,'font':runs[0][1]}
         else:
-            texts[key]={'runs':runs,'al':s['al'],'c1':c1}
-        stats['segs']+=1; stats[s['al']]+=1
+            txt='\n'.join(''.join(t for t,_ in s['runs']) for s in bl)
+            texts[(r,c)]={'txt':txt,'font':(f,hexc(s0['runs'][0][1][2])),'al':al,'c1':c1,'wrap':True}
+        stats['segs']+=len(bl); stats[al]+=1
     merged=set()
     for (r,c),t in sorted(texts.items()):
         ce=cells.get((r,c),{'b':{},'fill':None})
-        font=t['runs'][0][1]
+        font=t['font']
         if t['c1']>c:
             # merged range format: borders from edges
             b={}
@@ -139,11 +182,13 @@ for pg in pages:
                 if side in first['b']: b[side]=first['b'][side]
             if 'left' in first['b']: b['left']=first['b']['left']
             if 'right' in last['b']: b['right']=last['b']['right']
-            fmt=F(font,tuple(b.items()),first['fill'],t['al'])
+            fmt=F(font,tuple(b.items()),first['fill'],t['al'],t['wrap'])
             ws.merge_range(r,c,r,t['c1'],'',fmt)
             for cc in range(c,t['c1']+1): merged.add((r,cc))
         else:
-            fmt=F(font,tuple(ce['b'].items()),ce['fill'],t['al'])
+            fmt=F(font,tuple(ce['b'].items()),ce['fill'],t['al'],t['wrap'])
+        if 'txt' in t:
+            ws.write_string(r,c,t['txt'],fmt); merged.add((r,c)); continue
         fonts=set(f for _,f in t['runs'])
         if len(t['runs'])>1 and len(fonts)>1:
             parts=[]

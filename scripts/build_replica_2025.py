@@ -4,6 +4,26 @@ im=Image.open('/home/user/logo-000.jpg'); im.save('/home/user/work/logo.png',dpi
 pages=[]
 for f in sorted(glob.glob('/home/user/work/pages_*.json')): pages+=json.load(open(f))
 pages.sort(key=lambda p:p['n'])
+
+import pdfplumber, re as _re
+_w1=pdfplumber.open('/home/user/statement.pdf').pages[0].extract_words(x_tolerance=2)
+def _fix_p1(runs):
+    out=[]
+    for t in runs:
+        if _re.search(r'^ {3,}|\S {3,}\S',t['text']) and not _re.search(r'\d+ / \d+',t['text']):
+            same=[o for o in runs if o is not t and abs(o['top']-t['top'])<0.6 and o['x0']>t['x0']]
+            lim=min([o['x0'] for o in same]+[1e9])
+            ws_=[w for w in _w1 if abs(w['top']-t['top'])<0.6 and w['x0']>=t['x0']-0.5 and w['x0']<lim-0.5]
+            ws_.sort(key=lambda w:w['x0']); grp=[]
+            for w in ws_:
+                if grp and w['x0']-grp[-1][-1]['x1']<0.6*t['size']: grp[-1].append(w)
+                else: grp.append([w])
+            for g in grp:
+                n=dict(t); n['text']=' '.join(w['text'] for w in g); n['x0']=g[0]['x0']; out.append(n)
+        else: out.append(t)
+    return out
+for _p in pages:
+    if _p['n']==1: _p['runs']=_fix_p1(_p['runs'])
 assert len(pages)==676
 PT=0.75
 B=[28.35,105.29,182.23,259.17,297.64,336.11,413.05,438.95,489.99,566.93]
@@ -14,7 +34,7 @@ def hexc(c):
     return '#%02X%02X%02X'%tuple(int(round(float(v)*255)) for v in c)
 def colidx(x):
     best=min(range(len(B)),key=lambda i:abs(B[i]-x)); return best if abs(B[best]-x)<1.2 else None
-wb=xlsxwriter.Workbook('/home/user/work/Statement 2025 - Print Replica.xlsx',{'constant_memory':True,'strings_to_numbers':False,'strings_to_formulas':False,'strings_to_urls':False})
+wb=xlsxwriter.Workbook('/home/user/work/Statement 2025 - Print Replica.xlsx',{'strings_to_numbers':False,'strings_to_formulas':False,'strings_to_urls':False})
 # columns with pixel error diffusion
 bpx=[round((b-B[0])/PT) for b in B]
 fmt_cache={}
@@ -122,6 +142,7 @@ for pg in pages:
     ws.set_header('',{'margin':0}); ws.set_footer('',{'margin':0})
     ws.print_area(0,0,row0-1,NC-1)
     ws.hide_gridlines(2)
+    ws.ignore_errors({'number_stored_as_text':'A1:Z900'})
     breaks.append(row0)
 wb.set_properties({'title':'Account Statement 2025 - BLUEWAVE MULTISUPPLIES','author':'NATIONAL BANK','comments':'Print replica of statement PDF 20250101-647306-7700109826'})
 wb.close()

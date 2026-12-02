@@ -67,3 +67,21 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
 - 2026-12-02: Added 2024 original PDF, print replica workbook and transactions data workbook; README updated with 2024 figures and the 2024-to-2025 balance link.
 - 2026-12-02: Added the conversion scripts in `scripts/` so the Excel files can be regenerated from the PDFs.
 - 2026-12-02: Added M-PESA merchant statements for 2024 and 2025 (original PDFs, print replica and transactions data workbooks) and the M-PESA conversion scripts in `scripts/mpesa/`.
+
+## Update 2 Dec 2026 - replica fixes (v3)
+
+**National Bank replicas (2024 and 2025)**
+- Fixed rows that were missing from the files, which squashed the National Bank logo and shortened page 1.
+- "Account Name" and the "Important Information" / "Account Information" headings now sit in their correct columns.
+- Turned off the "number stored as text" warnings (the green triangles).
+- Every sheet is set to A4, portrait, fit to 1 page.
+
+**M-PESA replicas (2024 and 2025)**
+- Each table row is now a single Excel row. Multi-line cells hold their lines in one wrapped cell, so text is no longer clipped.
+- Table text shrinks to 6.5pt only where 7pt lines cannot fit inside the original row height.
+- The rows stay in Safaricom's order (newest first), the same as the original statement.
+
+**M-PESA Transactions Data**
+- Rows are now sorted oldest first.
+- The balance check compares each row with the row above it.
+- The month-end balance formula uses LOOKUP to find the last transaction of the month.
