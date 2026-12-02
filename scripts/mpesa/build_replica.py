@@ -13,7 +13,7 @@ fcache={}
 def F(font=None,borders=(),fill=None,align='left'):
     key=(font,tuple(sorted(borders)),fill,align)
     if key not in fcache:
-        d={'font_name':'Century Gothic','valign':'top','align':align,'text_wrap':False,'num_format':'@'}
+        d={'font_name':'Century Gothic','valign':'bottom','align':align,'text_wrap':False,'num_format':'@'}
         if font: d['font_size']=font[0]; d['font_color']=font[1]
         for side,col in borders: d[side]=1; d[side+'_color']=col
         if fill: d['bg_color']=fill; d['pattern']=1
@@ -63,8 +63,7 @@ for pg in pages:
     ys=[TOP]
     for r in rects: ys+=[r['b'][1],r['b'][3]]
     for l in pg['lines']: ys+=[l[1],l[3]]
-    for s in segs: ys.append(s['top']-1.2)
-    for im in pg['imgs']: ys+=[im[1]]
+    for s in segs: ys.append(s['top']+s['runs'][0][1][0])
     ys=[y for y in ys if TOP-0.5<=y<=PAGE_BOTTOM]
     cuts=merge_close(ys,0.7); cuts[0]=TOP
     end=max([cuts[-1]]+[s['bottom'] for s in segs]+[r['b'][3] for r in rects]+[im[3] for im in pg['imgs']])+1
@@ -107,14 +106,18 @@ for pg in pages:
     # place text
     texts={}  # (r,c) -> dict(runs, align, c1)
     for s in segs:
-        r=rrow(s['top']-1.2+0.01)
+        r=rrow(s['top']+s['runs'][0][1][0]-0.05)
         if s['al']=='left':
             c=cleft(s['x0']-1.0); c1=c
         else:
             c=cidx(s['cx'][0]); c1=cidx(s['cx'][1])
             if c is None or c1 is None: c=cleft(s['x0']-1.0); c1=c+1
             c1=c1-1
-        runs=[(t,(f[0],hexc(f[2]))) for t,f in s['runs'] if t]
+        avail=cuts[r+1]-cuts[r]
+        def fsz(z):
+            if 0.97*z+0.6<=avail: return z
+            return max(5.0,int(((avail-0.6)/0.97)*2)/2.0)
+        runs=[(t,(fsz(f[0]),hexc(f[2]))) for t,f in s['runs'] if t]
         if s['al']=='left':
             gap=s['x0']-B[c]
             if gap>5: runs[0]=(' '*max(0,round((gap-2.5)/(0.277*runs[0][1][0])))+runs[0][0],runs[0][1])
@@ -163,6 +166,7 @@ for pg in pages:
     ws.set_margins(left=LEFT/72,right=0.4,top=TOP/72,bottom=0.25)
     ws.set_header('',{'margin':0}); ws.set_footer('',{'margin':0})
     ws.print_area(0,0,nrows-1,NC-1); ws.hide_gridlines(2)
+    ws.ignore_errors({'number_stored_as_text':'A1:Z600'})
 wb.set_properties({'title':f'M-PESA Statement 20{Y} - BLUEWAVE MULTISUPPLIES LTD 1 (Shortcode 6377016)','author':'Safaricom M-PESA'})
 wb.close()
 print('pages',len(pages),stats,'formats',len(fcache))
