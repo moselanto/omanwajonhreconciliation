@@ -46,7 +46,7 @@ def main(IN,OUT,p0=None,p1=None,report=None):
         al=x.find('m:alignment',NS)
         xfs.append({'font':int(x.get('fontId',0)),'fill':int(x.get('fillId',0)),'border':int(x.get('borderId',0)),
             'h':al.get('horizontal','general') if al is not None else 'general','v':al.get('vertical','bottom') if al is not None else 'bottom',
-            'wrap':al is not None and al.get('wrapText')=='1'})
+            'wrap':al is not None and al.get('wrapText')=='1','shrink':al is not None and al.get('shrinkToFit')=='1'})
     ss=[]
     if 'xl/sharedStrings.xml' in z.namelist():
         for si in ET.fromstring(z.read('xl/sharedStrings.xml')).findall('m:si',NS):
@@ -81,7 +81,7 @@ def main(IN,OUT,p0=None,p1=None,report=None):
         cols=x.find('m:cols',NS)
         if cols is not None:
             for cdef in cols:
-                w=float(cdef.get('width')); px=int(w*7+5+0.5) if w>=1 else int(w*12+0.5)
+                w=float(cdef.get('width')); px=int(((256*w+18)/256.0)*7)  # Excel: max digit width 7px (Calibri 11)
                 for k in range(int(cdef.get('min'))-1,int(cdef.get('max'))): colpx[k]=px
         rowh={}; cells={}
         for row in x.find('m:sheetData',NS):
@@ -197,7 +197,11 @@ def main(IN,OUT,p0=None,p1=None,report=None):
             # horizontal extent with Excel overflow into empty neighbours
             lx0,lx1=x0,x1
             widths=[sum(stringWidth(p,fn,sz) for p,fn,sz,col in ln) for ln in lines]
-            need=max(widths)+3.0
+            need=max(widths)+1.5
+            if xf.get('shrink') and need>x1-x0 and max(widths)>0:
+                k_=(x1-x0-1.5)/max(widths)
+                lines=[[(p,fn,sz*k_,col) for p,fn,sz,col in ln] for ln in lines]
+                widths=[w*k_ for w in widths]; need=max(widths)+1.5
             if not xf['wrap'] and (r,cc) not in merges and need>x1-x0:
                 k=cc
                 if al in('left','center'):

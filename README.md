@@ -107,3 +107,31 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
   - The 1pt "Powered by TCPDF" line on the last bank page is left out.
 - The renderer found no clipped text on any M-PESA page.
 - On bank page 1, the 3pt white "Important Information" / "Account Information" labels on the orange bar are about 0.5pt taller than their row.
+
+## Update 2 Dec 2026 (night) - bank fixes, corrected PDFs, full recheck
+
+**Bank replica fixes (2024 and 2025)**
+- Page 1: the row holding the 3pt "Important Information" / "Account Information" labels is now 6pt tall (it was 3.75pt), so the labels are no longer clipped.
+- Last page: the 1pt "Powered by TCPDF (www.tcpdf.org)" line is back at the bottom-left of the page, as in the original.
+  - That sheet has an extra narrow column inside the left margin and a 0 bottom margin, so it still prints as one A4 page at 100%.
+- Transaction references that exactly fill column B (for example "FT24015D3WDT") are set to shrink to fit.
+  - Only cells whose text would otherwise touch the next filled cell get this. Excel shrinks them only if they don't fit.
+
+**Converter fix (`scripts/xl2pdf.py`)**
+- Column widths were read about 5px too wide, which made every earlier PDF print at 95% instead of 100%. The converter now reads widths the way Excel does.
+- The PDFs now print at 100% with the same margins as the originals.
+
+**Recheck of all PDFs (`scripts/check_layout.py`, using poppler `pdftotext -bbox`)**
+- **Bank 2024 / 2025:**
+  - 433 / 676 pages, all A4. Text matches the original on every page.
+  - 61,486 / 94,586 words matched by position: vertical offset within ±0.3pt for 98% of words, horizontal within 1.9pt for every word.
+  - The converter found no clipped text.
+- **M-PESA 2024 / 2025:**
+  - 263 / 383 pages, all A4. Text matches the original on every page.
+  - Rows line up vertically with the original: every word sits 0.5 to 2.9pt above its original position, with no row out of step.
+  - Horizontal positions inside a line differ because the converter draws Century Gothic with URW Gothic.
+  - No clipped text.
+- **M-PESA oldest-first 2024 / 2025:**
+  - 263 / 383 pages.
+  - Exactly the same characters as the original statements, just in date order.
+  - No clipped text.

@@ -41,7 +41,8 @@ fmt_cache={}
 def F(key):
     if key not in fmt_cache:
         d={'font_name':'Arial','valign':'top','align':'left','text_wrap':False,'num_format':'@'}
-        font,borders,fill=key
+        font,borders,fill=key[:3]
+        if len(key)>3 and key[3]: d['shrink']=True
         if font:
             d['font_size']=font[0]; d['bold']=font[1]; d['font_color']=font[2]
         for side,col in borders:
@@ -54,10 +55,15 @@ PAGE_H=785.19
 for pg in pages:
     p1 = pg['n']==1
     ws=wb.add_worksheet('Page %03d'%pg['n'])
-    for i in range(NC): ws.set_column_pixels(i,i,bpx[i+1]-bpx[i])
+    last = pg['n']==len(pages)
+    co = 1 if last else 0
+    if last: ws.set_column_pixels(0,0,round((B[0]-2.8)/PT))
+    for i in range(NC): ws.set_column_pixels(i+co,i+co,bpx[i+1]-bpx[i])
     row0=0
     ys=set([TOP])
-    for r in pg['rects']: ys.update([r[1],r[3]])
+    for r in pg['rects']:
+        if r[3]-r[1]<5 and r[4] and not r[5]: continue  # tiny filled text-span boxes (page 1 header labels)
+        ys.update([r[1],r[3]])
     for l in pg['lines']:
         if l[3]<=800: ys.update([l[1],l[3]])
     for t in pg['runs']: ys.add(t['top']-1.85*t['size']/10.0)
@@ -127,20 +133,33 @@ for pg in pages:
         for c in range(NC):
             ce=cells.get((i,c))
             if not ce: continue
-            key=(ce['font'],tuple(sorted(ce['b'].items())),ce['fill'])
-            if ce['text'] is not None: ws.write_string(row0+i,c,ce['text'],F(key))
-            else: ws.write_blank(row0+i,c,None,F(key))
+            shr=False
+            if ce['text'] and ce['font'] and c+1<NC and (cells.get((i,c+1)) or {}).get('text'):
+                from reportlab.pdfbase.pdfmetrics import stringWidth as _sw
+                if _sw(ce['text'].rstrip(),'Helvetica-Bold' if ce['font'][1] else 'Helvetica',ce['font'][0])+1.5>B[c+1]-B[c]: shr=True
+            key=(ce['font'],tuple(sorted(ce['b'].items())),ce['fill'],shr)
+            if ce['text'] is not None: ws.write_string(row0+i,c+co,ce['text'],F(key))
+            else: ws.write_blank(row0+i,c+co,None,F(key))
     used=px[-1]; target=round((PAGE_H-TOP)/PT)
     extra=0
     if target>used:
         ws.set_row_pixels(row0+nrows,target-used); extra=1
     row0+=nrows+extra
+    if last:
+        # 1pt 'Powered by TCPDF' line at the very bottom of the last page, inside the left margin
+        tp=[t for t in pg['runs'] if t['top']>830]
+        a=round((PAGE_H-TOP)/PT); b=round((838.9-TOP)/PT); e=int((841.85-TOP)/PT)
+        ws.set_row_pixels(row0,b-a); ws.set_row_pixels(row0+1,e-b)
+        if tp:
+            t=tp[0]
+            ws.write_string(row0+1,0,t['text'].strip(),wb.add_format({'font_name':'Arial','font_size':1,'valign':'top','num_format':'@','font_color':hexc(t['color'])}))
+        row0+=2
     if p1:
         ws.insert_image(logo_pos[0],0,'/home/user/work/logo.png',{'x_offset':logo_pos[1],'y_offset':0,'x_scale':(200/PT)/1057,'y_scale':(200/PT)/644,'object_position':3})
     ws.set_paper(9); ws.set_portrait(); ws.fit_to_pages(1,1)
-    ws.set_margins(left=28.35/72,right=0.25,top=28.35/72,bottom=0.25)
+    ws.set_margins(left=(2.8 if last else 28.35)/72,right=0.25,top=28.35/72,bottom=(0 if last else 0.25))
     ws.set_header('',{'margin':0}); ws.set_footer('',{'margin':0})
-    ws.print_area(0,0,row0-1,NC-1)
+    ws.print_area(0,0,row0-1,NC-1+co)
     ws.hide_gridlines(2)
     ws.ignore_errors({'number_stored_as_text':'A1:Z900'})
     breaks.append(row0)
