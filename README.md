@@ -1,15 +1,32 @@
-# Omanwa John Reconciliation - Bluewave Multisupplies Statement 2025
+# Omanwa John Reconciliation - Bluewave Multisupplies Statements
 
 Account: BLUEWAVE MULTISUPPLIES, National Bank (A Subsidiary of Access Bank PLC), account 01020227022000, KES
-Statement period: 2025-01-01 to 2025-12-31 (676 pages)
 
-## Files
-- `statements/original/20250101-647306-7700109826-BMSUSER2.pdf` - original bank statement PDF as received.
-- `excel/Bluewave Statement 2025 - Print Replica.xlsx` - print replica of the PDF. One sheet per page (Page 001 to Page 676), each set to print on one A4 page. Export with File > Export / Save as PDF, Options: Entire workbook, A4, no scaling changes.
-- `excel/Bluewave Statement 2025 - Transactions Data.xlsx` - working data: Transactions sheet (6,919 transactions with a running-balance check on every row) and Monthly Summary sheet (credits, debits, net movement and month-end balance per month, formula-linked).
+## Statements
+| Year | Period | Pages | Original PDF |
+|---|---|---|---|
+| 2024 | 2024-01-10 to 2024-12-31 | 433 | `statements/original/20240110-206251-7700109826-BMSUSER2.pdf` |
+| 2025 | 2025-01-01 to 2025-12-31 | 676 | `statements/original/20250101-647306-7700109826-BMSUSER2.pdf` |
+
+## Excel files (per year)
+- `excel/Bluewave Statement <year> - Print Replica.xlsx` - print replica of the PDF. One sheet per page (Page 001, Page 002, ...), each set to print on one A4 page. Export with File > Export / Save as PDF, Options: Entire workbook, A4, no scaling changes.
+- `excel/Bluewave Statement <year> - Transactions Data.xlsx` - working data: Transactions sheet (running-balance check on every row) and Monthly Summary sheet (credits, debits, net movement and month-end balance per month, formula-linked).
 
 ## Key reconciliation figures
-- Opening balance (1 Jan 2025): KES 3,860,342.55
+
+### 2024 (10 Jan - 31 Dec 2024)
+- Opening balance: KES 0.00 (account opened with a Balance Takeon of KES 1,706,078.49 on 11 Jan 2024)
+- Transactions: 4,577
+- Total credits: KES 296,274,771.05
+- Total debits: KES -292,414,428.50
+- Running balance at 31 Dec 2024: KES 3,860,342.55
+- Closing balance printed on statement: KES 1,355,195.95
+- Difference: KES 2,505,146.60 = 17 entries booked in December 2024 with January 2025 value dates (statement closing balance is by value date).
+- Every running balance agrees with the previous balance plus that row's credit or debit (0 breaks).
+
+### 2025 (1 Jan - 31 Dec 2025)
+- Opening balance (1 Jan 2025): KES 3,860,342.55 - agrees exactly with the 2024 running balance at 31 Dec 2024
+- Transactions: 6,919
 - Total credits: KES 504,260,469.72
 - Total debits: KES -501,308,646.15
 - Running balance at 31 Dec 2025: KES 6,812,166.12
@@ -18,4 +35,5 @@ Statement period: 2025-01-01 to 2025-12-31 (676 pages)
 - Every running balance agrees with the previous balance plus that row's credit or debit (0 breaks).
 
 ## Log
-- 2026-12-02: Initial upload of original PDF, print replica workbook and transactions data workbook.
+- 2026-12-02: Initial upload of 2025 original PDF, print replica workbook and transactions data workbook.
+- 2026-12-02: Added 2024 original PDF, print replica workbook and transactions data workbook; README updated with 2024 figures and the 2024-to-2025 balance link.
