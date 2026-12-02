@@ -8,6 +8,14 @@ Account: BLUEWAVE MULTISUPPLIES, National Bank (A Subsidiary of Access Bank PLC)
 | 2024 | 2024-01-10 to 2024-12-31 | 433 | `statements/original/20240110-206251-7700109826-BMSUSER2.pdf` |
 | 2025 | 2025-01-01 to 2025-12-31 | 676 | `statements/original/20250101-647306-7700109826-BMSUSER2.pdf` |
 
+## M-PESA statements (Merchant Account, Shortcode 6377016, BLUEWAVE MULTISUPPLIES LTD 1)
+| Year | Period | Pages | Original PDF |
+|---|---|---|---|
+| 2024 | 1 Jan 2024 - 31 Dec 2024 | 263 | `statements/original/mpesa/MPESA_Statement_from_1st_January_2024_to_31st_December_2024_6377016_Merchant_Account_1795623081.pdf` |
+| 2025 | 1 Jan 2025 - 31 Dec 2025 | 383 | `statements/original/mpesa/MPESA_Statement_from_1st_January_2025_to_31st_December_2025_6377016_Merchant_Account_1795684369.pdf` |
+
+M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Replica.xlsx` (one sheet per page, with the Safaricom banner, QR code, approval stamp and watermark images) and `M-PESA Statement <year> - Transactions Data.xlsx` (Transactions and Monthly Summary sheets).
+
 ## Excel files (per year)
 - `excel/Bluewave Statement <year> - Print Replica.xlsx` - print replica of the PDF. One sheet per page (Page 001, Page 002, ...), each set to print on one A4 page. Export with File > Export / Save as PDF, Options: Entire workbook, A4, no scaling changes.
 - `excel/Bluewave Statement <year> - Transactions Data.xlsx` - working data: Transactions sheet (running-balance check on every row) and Monthly Summary sheet (credits, debits, net movement and month-end balance per month, formula-linked).
@@ -40,7 +48,22 @@ Account: BLUEWAVE MULTISUPPLIES, National Bank (A Subsidiary of Access Bank PLC)
 - Difference: KES 597,925.95 = entries booked in December 2025 with January 2026 value dates (statement closing balance is by value date).
 - Every running balance agrees with the previous balance plus that row's credit or debit (0 breaks).
 
+### M-PESA 2024
+- Transactions: 8,361 (matches "Total Transactions" on page 1)
+- Total Paid In: KES 85,844,581.00 (matches statement summary exactly)
+- Total Withdrawn: KES 85,257,296.34 (statement summary shows 85,257,296.33 - 1 cent rounding in Safaricom's summary)
+- Balance before first transaction (derived): KES 879,172.00; closing balance 31 Dec 2024: KES 1,760,393.79
+- Running balance does not fully tie: 17 rows where the balance jumps by an amount not explained by the listed transaction, totalling KES 293,937.13 (flagged CHECK in the Transactions sheet) - to be raised with Safaricom / the client.
+
+### M-PESA 2025
+- Transactions: 11,713 (matches page 1)
+- Total Paid In: KES 116,683,759.00 (matches summary exactly)
+- Total Withdrawn: KES 114,442,424.69 (summary shows 114,442,424.68 - 1 cent rounding)
+- Opening balance: KES 1,760,393.79 - agrees exactly with the 2024 closing balance; closing balance 31 Dec 2025: KES 4,001,728.10
+- Overall the balance ties exactly (opening + paid in - withdrawn = closing). 470 rows are flagged CHECK because transactions completed close together are listed slightly out of balance order; these net to zero.
+
 ## Log
 - 2026-12-02: Initial upload of 2025 original PDF, print replica workbook and transactions data workbook.
 - 2026-12-02: Added 2024 original PDF, print replica workbook and transactions data workbook; README updated with 2024 figures and the 2024-to-2025 balance link.
 - 2026-12-02: Added the conversion scripts in `scripts/` so the Excel files can be regenerated from the PDFs.
+- 2026-12-02: Added M-PESA merchant statements for 2024 and 2025 (original PDFs, print replica and transactions data workbooks) and the M-PESA conversion scripts in `scripts/mpesa/`.
