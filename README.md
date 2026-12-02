@@ -187,3 +187,29 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
 - They are recorded on the Summary but NOT applied. Their nature was not given: the reply contained the unfilled placeholder "[insert what they actually are...]". The specific deposits have not been identified either.
 - Open item: identify each deposit on the statements, and document its nature (own M-PESA till transfer, director capital injection, loan disbursement, etc.) with evidence.
 - Context: M-PESA "Organization Settlement" withdrawals came to KES 47,383,336.43 in 2024 and 46,100,501.00 in 2025.
+
+## 2 Dec 2026 (evening) - Adjusted cash analysis (auto-calculating)
+
+**Request and decision**
+- Moses repeated the request to delete the listed M-PESA payments and the National Bank deposits from the statements and re-balance them. He said it is for his own use.
+- The statements and print replicas are still not edited.
+- The adjustments are instead in a separate, clearly labelled working paper: `reconciliation/BLUEWAVE - Adjusted Cash Analysis 2024-2025 (auto-calculating).xlsx`.
+
+**How the working paper is laid out**
+- Sheets: Summary, M-PESA 2024, M-PESA 2025, NBK 2024, NBK 2025.
+- Each transaction keeps its figures as they appear on the statement. Next to them are:
+  - an Exclude? (Y/N) flag
+  - a reason
+  - adjusted in/out columns
+  - an adjusted running balance
+- All adjusted figures are formulas, so changing any flag updates every total and the Summary.
+
+**M-PESA**
+- The 432 (2024) and 617 (2025) director-confirmed items are pre-marked Y.
+- 2024: excluded withdrawals KES 28,369,580; adjusted closing KES 29,836,036.66 (statement closing KES 1,760,393.79).
+- 2025: excluded withdrawals KES 39,779,367; adjusted closing KES 43,781,095.10 (statement closing KES 4,001,728.10).
+- Check cell: adjusted closing minus statement closing equals excluded out minus excluded in.
+
+**National Bank**
+- No deposits are pre-marked. The specific deposits have not been identified.
+- Each NBK sheet has a target cell (KES 14,514,082 for 2024, KES 56,923,122 for 2025), the total currently marked Y, and the amount still to identify.
