@@ -157,3 +157,33 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
 **Comparison images in `checks/`**
 - Statement 2025 page 1 and page 676, original vs replica side by side.
 - Close-ups of the page 1 header labels and of the bottom-left corner of page 676.
+
+## 2 Dec 2026 - Director's Loan Account (DLA) reclassification
+
+**Request (2 Dec 2026, Moses)**
+- Moses first asked to delete from the statements the M-PESA payments listed in `inputs/mpesa to be adjusted (2).xlsx`, and to re-balance the statements afterwards.
+- He also asked to delete National Bank deposits totalling KES 14,514,082 (2024) and KES 56,923,122 (2025).
+- That was declined. Removing real transactions from statement replicas would produce documents that misstate the accounts.
+- The statements and their print replicas in this repo are therefore unchanged.
+
+**What was done instead**
+- The director confirmed that the listed M-PESA payments are Director's Loan Account / personal drawings (non-business personal expenses paid from company funds).
+- They are reclassified in a separate working paper: `reconciliation/BLUEWAVE - Director Loan Account Schedule 2024-2025.xlsx`.
+- Sheets:
+  - `Summary`: per year, the statement withdrawals, DLA payments, related charges, DLA total and remaining business withdrawals, plus a monthly DLA table. A Yes/No switch decides whether the related charges are added to the DLA.
+  - `DLA 2024` and `DLA 2025`: each item with its receipt no., time, details, amount, related charge, balance after, statement page, classification and basis.
+  - `Items to Confirm`: items that need the director's decision.
+  - `Notes`: basis of preparation.
+
+**Matching results**
+- 2024: all 432 items matched one-to-one by receipt number. Total KES 28,369,580; related charges KES 46,511.
+- 2025: all 617 items matched by date, details and amount. Total KES 39,779,367; related charges KES 66,418.
+- To confirm:
+  - The 2024 list includes a utility payment of KES 119,000 to DTB Account 0023594001 (receipt SJP2BMMGY2).
+  - The 2025 statement has 3 payments of the same type that are not in the list: KES 150,000, 160,000 and 40,000 on 24 and 27 Jan 2025.
+
+**National Bank deposits**
+- The director states that deposits of KES 14,514,082 (2024) and KES 56,923,122 (2025) are not sales revenue.
+- They are recorded on the Summary but NOT applied. Their nature was not given: the reply contained the unfilled placeholder "[insert what they actually are...]". The specific deposits have not been identified either.
+- Open item: identify each deposit on the statements, and document its nature (own M-PESA till transfer, director capital injection, loan disbursement, etc.) with evidence.
+- Context: M-PESA "Organization Settlement" withdrawals came to KES 47,383,336.43 in 2024 and 46,100,501.00 in 2025.
