@@ -85,3 +85,25 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
 - Rows are now sorted oldest first.
 - The balance check compares each row with the row above it.
 - The month-end balance formula uses LOOKUP to find the last transaction of the month.
+
+## Update 2 Dec 2026 (evening) - A4 PDFs, oldest-first M-PESA replicas, cross-check
+
+**New files**
+- `pdf/`: A4 PDFs of all six print replicas, one page per sheet.
+  - The sandbox has no Excel, and LibreOffice would not run there.
+  - The PDFs were drawn by `scripts/xl2pdf.py`, which reads each workbook's cells, row heights, column widths, merges, borders, fills, fonts, images and page setup, and lays them out the way Excel prints them (A4, fit to one page).
+  - Century Gothic is drawn with URW Gothic and Arial with Helvetica, so letter shapes differ slightly from an Excel export.
+- `excel/mpesa/M-PESA Statement 2024/2025 - Print Replica (Oldest First).xlsx`: transactions run 1 Jan to 31 Dec in the same Safaricom page layout (A4, one page per sheet).
+  - Pages are filled by the same rule Safaricom uses. Re-paging the original newest-first order with that rule reproduces all 263 and 383 original pages exactly.
+  - 2024 has 263 pages and 8,361 rows; 2025 has 383 pages and 11,713 rows. Completion dates never go backwards.
+
+**Fix**
+- M-PESA replicas: cells with 3 or 4 lines were still set at 7pt, so the last line was cut off. The row-height lookup is fixed, and those cells now use 6.5pt or 6pt.
+
+**Cross-check of every page against the original PDFs**
+- Page counts match: 433, 676, 263 and 383. Every page is 595 x 842 pt (A4).
+- The visible text on each page matches the original, character for character, on all 1,755 pages, with two exceptions:
+  - Bank page numbers ("N / 433", "N / 676") sit below the bottom edge of the original pages, so they do not show there either.
+  - The 1pt "Powered by TCPDF" line on the last bank page is left out.
+- The renderer found no clipped text on any M-PESA page.
+- On bank page 1, the 3pt white "Important Information" / "Account Information" labels on the orange bar are about 0.5pt taller than their row.

@@ -2,7 +2,8 @@ import json, glob, sys, xlsxwriter
 Y=sys.argv[1]  # '24' or '25'
 OUT=sys.argv[2]
 pages=[]
-for f in sorted(glob.glob(f'/home/user/mp/a{Y}_*.json')): pages+=json.load(open(f))
+PFX=sys.argv[3] if len(sys.argv)>3 else 'a'
+for f in sorted(glob.glob(f'/home/user/mp/{PFX}{Y}_*.json')): pages+=json.load(open(f))
 pages.sort(key=lambda p:p['n'])
 PT=0.75; TOP=30.0; LEFT=36.0; RIGHT=559.0; PAGE_BOTTOM=812.0
 IMGS={(100,100):'/home/user/mp/qr.png',(2605,133):'/home/user/mp/banner.png',(677,409):f'/home/user/mp/stamp{Y}.png',(1269,1269):f'/home/user/mp/water{Y}.png'}
@@ -130,8 +131,9 @@ for pg in pages:
         for s in sorted(ss,key=lambda s:(s['top'],s['x0'])):
             if lines and abs(lines[-1][0]['top']-s['top'])<1.0: lines[-1].append(s)
             else: lines.append([s])
-        r=rrow(ry0+0.01); r1=rrow(ry1-0.01)
-        H=cuts[r1+1]-cuts[r]
+        r=ridx(ry0); rb=ridx(ry1)
+        if rb<=r: rb=r+1
+        H=cuts[rb]-cuts[r]
         z=lines[0][0]['runs'][0][1][0]; f=fit(z,len(lines),H)
         col=hexc(lines[0][0]['runs'][0][1][2]); al=lines[0][0]['al']
         c=cidx(rx0); c1=cidx(rx1)
