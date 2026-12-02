@@ -135,3 +135,25 @@ M-PESA Excel files are in `excel/mpesa/`: `M-PESA Statement <year> - Print Repli
   - 263 / 383 pages.
   - Exactly the same characters as the original statements, just in date order.
   - No clipped text.
+
+## Update 2 Dec 2026 (late) - bank bottom rule and invisible TCPDF line
+
+**Bottom rule restored on every bank page**
+- The original draws a 0.85pt black rule along the bottom edge of every page, at y=841.9 from x=28.4 to 566.9.
+- The replicas now have a black bottom border on a final row ending at about 841.4pt.
+- Bottom margin is now 0 on every sheet, so each sheet still prints on one A4 page at 100%.
+
+**"Powered by TCPDF (www.tcpdf.org)" on the last page**
+- In the original this line uses PDF text render mode 3 (`3 Tr`), which means it is invisible: it can be searched and copied but is not drawn.
+- The replica now holds it as white 1pt text in the same place, so it is searchable and invisible, like the original.
+- Previous versions showed it in black, which did not match the original.
+
+**Recheck after these changes**
+- Bank 2024 / 2025: 433 / 676 pages, all A4 at 100% scale.
+- Text matches the original on every page.
+- Every matched word is within 1.9pt horizontally and 98% within 0.3pt vertically.
+- No clipped text.
+
+**Comparison images in `checks/`**
+- Statement 2025 page 1 and page 676, original vs replica side by side.
+- Close-ups of the page 1 header labels and of the bottom-left corner of page 676.

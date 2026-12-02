@@ -145,19 +145,26 @@ for pg in pages:
     if target>used:
         ws.set_row_pixels(row0+nrows,target-used); extra=1
     row0+=nrows+extra
+    # bottom rule at the page edge (original: 0.85pt black line at y=841.9 from x=28.4 to 566.9 on every page)
+    a_=max(used,round((PAGE_H-TOP)/PT)); e_=int((841.85-TOP)/PT)
+    if 'bfmt' not in globals(): globals()['bfmt']=wb.add_format({'bottom':1,'bottom_color':'#000000'})
     if last:
-        # 1pt 'Powered by TCPDF' line at the very bottom of the last page, inside the left margin
-        tp=[t for t in pg['runs'] if t['top']>830]
-        a=round((PAGE_H-TOP)/PT); b=round((838.9-TOP)/PT); e=int((841.85-TOP)/PT)
-        ws.set_row_pixels(row0,b-a); ws.set_row_pixels(row0+1,e-b)
+        # 'Powered by TCPDF' line: drawn with text render mode 3 (invisible) in the original, so white here (searchable, not visible)
+        tp=[t for t in pg['runs'] if t['top']>830 and 'TCPDF' in t['text']]
+        b_=round((838.9-TOP)/PT)
+        ws.set_row_pixels(row0,b_-a_); ws.set_row_pixels(row0+1,e_-b_)
         if tp:
-            t=tp[0]
-            ws.write_string(row0+1,0,t['text'].strip(),wb.add_format({'font_name':'Arial','font_size':1,'valign':'top','num_format':'@','font_color':hexc(t['color'])}))
+            ws.write_string(row0+1,0,tp[0]['text'].strip(),wb.add_format({'font_name':'Arial','font_size':1,'valign':'top','num_format':'@','font_color':'#FFFFFF'}))
+        for c in range(NC): ws.write_blank(row0+1,c+co,None,bfmt)
         row0+=2
+    else:
+        ws.set_row_pixels(row0,e_-a_)
+        for c in range(NC): ws.write_blank(row0,c,None,bfmt)
+        row0+=1
     if p1:
         ws.insert_image(logo_pos[0],0,'/home/user/work/logo.png',{'x_offset':logo_pos[1],'y_offset':0,'x_scale':(200/PT)/1057,'y_scale':(200/PT)/644,'object_position':3})
     ws.set_paper(9); ws.set_portrait(); ws.fit_to_pages(1,1)
-    ws.set_margins(left=(2.8 if last else 28.35)/72,right=0.25,top=28.35/72,bottom=(0 if last else 0.25))
+    ws.set_margins(left=(2.8 if last else 28.35)/72,right=0.25,top=28.35/72,bottom=0)
     ws.set_header('',{'margin':0}); ws.set_footer('',{'margin':0})
     ws.print_area(0,0,row0-1,NC-1+co)
     ws.hide_gridlines(2)
