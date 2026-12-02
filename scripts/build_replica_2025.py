@@ -1,0 +1,128 @@
+import json, glob, re, xlsxwriter
+from PIL import Image
+im=Image.open('/home/user/logo-000.jpg'); im.save('/home/user/work/logo.png',dpi=(96,96))
+pages=[]
+for f in sorted(glob.glob('/home/user/work/pages_*.json')): pages+=json.load(open(f))
+pages.sort(key=lambda p:p['n'])
+assert len(pages)==676
+PT=0.75
+B=[28.35,105.29,182.23,259.17,297.64,336.11,413.05,438.95,489.99,566.93]
+NC=len(B)-1
+TOP=28.35
+def hexc(c):
+    c=(list(c)+[0,0,0])[:3]
+    return '#%02X%02X%02X'%tuple(int(round(float(v)*255)) for v in c)
+def colidx(x):
+    best=min(range(len(B)),key=lambda i:abs(B[i]-x)); return best if abs(B[best]-x)<1.2 else None
+wb=xlsxwriter.Workbook('/home/user/work/Statement 2025 - Print Replica.xlsx',{'constant_memory':True,'strings_to_numbers':False,'strings_to_formulas':False,'strings_to_urls':False})
+# columns with pixel error diffusion
+bpx=[round((b-B[0])/PT) for b in B]
+fmt_cache={}
+def F(key):
+    if key not in fmt_cache:
+        d={'font_name':'Arial','valign':'top','align':'left','text_wrap':False,'num_format':'@'}
+        font,borders,fill=key
+        if font:
+            d['font_size']=font[0]; d['bold']=font[1]; d['font_color']=font[2]
+        for side,col in borders:
+            d[side]=1; d[side+'_color']=col
+        if fill: d['bg_color']=fill; d['pattern']=1
+        fmt_cache[key]=wb.add_format(d)
+    return fmt_cache[key]
+row0=0; breaks=[]; collisions=0; logo_pos=None
+PAGE_H=785.19
+for pg in pages:
+    p1 = pg['n']==1
+    ws=wb.add_worksheet('Page %03d'%pg['n'])
+    for i in range(NC): ws.set_column_pixels(i,i,bpx[i+1]-bpx[i])
+    row0=0
+    ys=set([TOP])
+    for r in pg['rects']: ys.update([r[1],r[3]])
+    for l in pg['lines']:
+        if l[3]<=800: ys.update([l[1],l[3]])
+    for t in pg['runs']: ys.add(t['top']-1.85*t['size']/10.0)
+    if p1: ys.update([238.35,438.35])
+    ys=sorted(y for y in ys if TOP-0.5<=y<=800)
+    cuts=[]
+    for y in ys:
+        if not cuts or y-cuts[-1]>0.7: cuts.append(y)
+    # split tall rows
+    c2=[cuts[0]]
+    for y in cuts[1:]:
+        while y-c2[-1]>400: c2.append(c2[-1]+380)
+        c2.append(y)
+    cuts=c2
+    def ridx(y):
+        best=min(range(len(cuts)),key=lambda i:abs(cuts[i]-y)); return best
+    nrows=len(cuts)-1
+    cells={}  # (r,c) -> dict
+    def cell(r,c): return cells.setdefault((r,c),{'b':{},'fill':None,'text':None,'font':None})
+    def hedge(y,x0,x1,col):
+        k=ridx(y); c0=colidx(x0); c1=colidx(x1)
+        if c0 is None or c1 is None: return
+        for c in range(c0,c1):
+            if k<nrows: cell(k,c)['b']['top']=col
+            if k>0: cell(k-1,c)['b']['bottom']=col
+    def vedge(x,y0,y1,col):
+        c=colidx(x); r0=ridx(y0); r1=ridx(y1)
+        if c is None: return
+        for r in range(r0,r1):
+            if c<NC: cell(r,c)['b']['left']=col
+            if c>0: cell(r,c-1)['b']['right']=col
+    for r in pg['rects']:
+        x0,y0,x1,y1,fill,stroke,sc,nsc,lw=r
+        if fill:
+            c0=colidx(x0);c1=colidx(x1)
+            if c0 is not None and c1 is not None:
+                for rr in range(ridx(y0),ridx(y1)):
+                    for c in range(c0,c1): cell(rr,c)['fill']=hexc(nsc)
+        if stroke:
+            col=hexc(sc)
+            hedge(y0,x0,x1,col); hedge(y1,x0,x1,col); vedge(x0,y0,y1,col); vedge(x1,y0,y1,col)
+    for l in pg['lines']:
+        x0,y0,x1,y1,sc,lw=l
+        if y1>800: continue
+        col=hexc(sc)
+        if abs(y1-y0)<0.5: hedge(y0,x0,x1,col)
+        elif abs(x1-x0)<0.5: vedge(x0,y0,y1,col)
+    for t in pg['runs']:
+        y=t['top']-1.85*t['size']/10.0
+        r=ridx(y)
+        c=max([0]+[i for i in range(NC) if B[i]<=t['x0']+0.6]); y_ok=(TOP-3<=t['top']<=800)
+        if not y_ok: continue
+        txt=t['text'].rstrip()
+        resid=t['x0']-B[c]
+        if resid>3: txt=' '*max(0,round((resid-1.5)/(0.278*t['size'])))+txt
+        ce=cell(r,c)
+        if ce['text']: collisions+=1; ce['text']+=' '+txt.strip()
+        else: ce['text']=txt
+        ce['font']=(round(t['size'],1),'Bold' in t['fontname'],hexc(t['color']))
+    # row heights with error diffusion
+    px=[round((y-TOP)/PT) for y in cuts]
+    for i in range(nrows):
+        ws.set_row_pixels(row0+i, max(1,px[i+1]-px[i]))
+    if p1:
+        k=ridx(238.35); logo_pos=(row0+k, round((31.686-B[0])/PT))
+    for i in range(nrows):
+        for c in range(NC):
+            ce=cells.get((i,c))
+            if not ce: continue
+            key=(ce['font'],tuple(sorted(ce['b'].items())),ce['fill'])
+            if ce['text'] is not None: ws.write_string(row0+i,c,ce['text'],F(key))
+            else: ws.write_blank(row0+i,c,None,F(key))
+    used=px[-1]; target=round((PAGE_H-TOP)/PT)
+    extra=0
+    if target>used:
+        ws.set_row_pixels(row0+nrows,target-used); extra=1
+    row0+=nrows+extra
+    if p1:
+        ws.insert_image(logo_pos[0],0,'/home/user/work/logo.png',{'x_offset':logo_pos[1],'y_offset':0,'x_scale':(200/PT)/1057,'y_scale':(200/PT)/644,'object_position':3})
+    ws.set_paper(9); ws.set_portrait(); ws.fit_to_pages(1,1)
+    ws.set_margins(left=28.35/72,right=0.25,top=28.35/72,bottom=0.25)
+    ws.set_header('',{'margin':0}); ws.set_footer('',{'margin':0})
+    ws.print_area(0,0,row0-1,NC-1)
+    ws.hide_gridlines(2)
+    breaks.append(row0)
+wb.set_properties({'title':'Account Statement 2025 - BLUEWAVE MULTISUPPLIES','author':'NATIONAL BANK','comments':'Print replica of statement PDF 20250101-647306-7700109826'})
+wb.close()
+print('sheets',len(wb.worksheets()),'pages',len(breaks),'collisions',collisions,'formats',len(fmt_cache))

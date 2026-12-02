@@ -12,6 +12,12 @@ Account: BLUEWAVE MULTISUPPLIES, National Bank (A Subsidiary of Access Bank PLC)
 - `excel/Bluewave Statement <year> - Print Replica.xlsx` - print replica of the PDF. One sheet per page (Page 001, Page 002, ...), each set to print on one A4 page. Export with File > Export / Save as PDF, Options: Entire workbook, A4, no scaling changes.
 - `excel/Bluewave Statement <year> - Transactions Data.xlsx` - working data: Transactions sheet (running-balance check on every row) and Monthly Summary sheet (credits, debits, net movement and month-end balance per month, formula-linked).
 
+## Conversion scripts (Python, in `scripts/`)
+- `extract.py` - reads every PDF page (text positions, cell borders, fills) with pdfplumber into JSON. Usage: `python3 extract.py <start_page> <end_page> <pdf_path> <json_prefix>`.
+- `build_replica_2025.py` / `build_replica_2024.py` - builds the Print Replica workbook (one sheet per PDF page) with xlsxwriter.
+- `build_data_2025.py` / `build_data_2024.py` - builds the Transactions Data workbook with the Transactions and Monthly Summary sheets.
+- Requirements: Python 3, pdfplumber, xlsxwriter, Pillow. Paths in the scripts point to the original working folder and should be adjusted before re-running.
+
 ## Key reconciliation figures
 
 ### 2024 (10 Jan - 31 Dec 2024)
@@ -37,3 +43,4 @@ Account: BLUEWAVE MULTISUPPLIES, National Bank (A Subsidiary of Access Bank PLC)
 ## Log
 - 2026-12-02: Initial upload of 2025 original PDF, print replica workbook and transactions data workbook.
 - 2026-12-02: Added 2024 original PDF, print replica workbook and transactions data workbook; README updated with 2024 figures and the 2024-to-2025 balance link.
+- 2026-12-02: Added the conversion scripts in `scripts/` so the Excel files can be regenerated from the PDFs.
